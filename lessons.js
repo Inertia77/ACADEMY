@@ -28,7 +28,7 @@ if(typeof module!=='undefined')module.exports={day,due,change,valid}
 else start()
 function start(){
   const $=q=>document.querySelector(q)
-  const form=$('form'),filter=$('#filter'),subject=$('#subject'),warning=$('[role=alert]')
+  const form=$('main>details form'),filter=$('#filter'),subject=$('#subject'),warning=$('[role=alert]')
   let rows=[],source,locked=true
   function el(tag,text){
     const node=document.createElement(tag)

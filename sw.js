@@ -1,6 +1,6 @@
 const prefix='academy:'+self.registration.scope+':'
-const version=prefix+'3'
-const urls=['./','index.html','dual.js','lessons.js','mark.svg','manifest.webmanifest'].map(path=>new URL(path,self.registration.scope).href)
+const version=prefix+'4'
+const urls=['./','index.html','cloud.js','dual.js','lessons.js','mark.svg','manifest.webmanifest'].map(path=>new URL(path,self.registration.scope).href)
 self.oninstall=e=>e.waitUntil(caches.open(version).then(cache=>cache.addAll(urls)))
 self.onactivate=e=>e.waitUntil((async()=>{
   for(const k of await caches.keys()) if(k.startsWith(prefix)&&k!==version) await caches.delete(k)

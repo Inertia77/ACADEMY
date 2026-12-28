@@ -3,8 +3,9 @@ function verify(profile){
   const {date,tracks,subjects}=profile
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||tracks.length!==2)throw Error()
   const used=new Set()
+  const tPaused=i=>tracks[i].paused===true
   tracks.forEach(({id,codes,history},i)=>{
-    if(id!==['LANGUAGE','KNOWLEDGE'][i]||codes.length!==[40,200][i]||
+    if(tPaused(i)||id!==['LANGUAGE','KNOWLEDGE'][i]||codes.length!==[40,200][i]||
       !Array.isArray(history)||history.some((h,n)=>h.idx!==n||h.code!==codes[n%codes.length]||h.k!==id))throw Error()
     for(const code of codes){
       if(!/^[A-Z]{2,6}$/.test(code))throw Error()
@@ -40,10 +41,11 @@ function mountDual(){
     box.className='panel'
     return box
   }
-  function draw(data){
+  function draw(data,cloud=null){
     root.replaceChildren()
     if(data){
-      add(root,'p',data.date+' JST · TaskRing 快照 · 两轨独立，实际完成后在 TaskRing 勾选。此页不会自动同步或推进。')
+      add(root,'p',data.date+' JST · TaskRing · 两轨独立，实际完成后在 TaskRing 勾选。本页不会推进轮换。')
+      if(cloud)add(root,"p","执行进度来自本次查询。课程索引与教学提示为 "+(data.archiveDate||"暂无")+" 的存档，最新反馈请查知识档案。")
       const grid=add(root,'div')
       grid.className='tracks'
       function subject(box,code){
@@ -60,6 +62,7 @@ function mountDual(){
         else add(box,'small','授课 Chat 待登记')
         link(box,'知识档案 ↗',s.url)
         link(box,'专业大纲 ↗',s.drive)
+        if(cloud)cloud(box,code,add)
         const prompt=add(box,'details')
         add(prompt,'summary','授课指令')
         const area=add(prompt,'textarea')
@@ -97,6 +100,7 @@ function mountDual(){
       const body=add(catalog,'div')
       select.onchange=()=>{body.replaceChildren();subject(body,select.value)}
       select.onchange()
+      if(cloud)return
       const download=add(root,'button','导出私有快照')
       download.onclick=()=>{
         const a=document.createElement('a')
@@ -120,6 +124,7 @@ function mountDual(){
       catch{error.textContent='快照格式或轮换记录异常，请检查文件。'}
     }
   }
+  if(typeof connectAcademy==="function")connectAcademy(draw,verify)
   const embedded=document.querySelector('#profile')
   draw(embedded?verify(JSON.parse(embedded.textContent)):null)
 }

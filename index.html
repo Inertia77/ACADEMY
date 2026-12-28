@@ -35,10 +35,10 @@ summary{cursor:pointer;font-weight:600}
 #review button{background:#123e38;color:white}
 #log p{overflow-wrap:anywhere;border-bottom:1px solid #becac1;padding-bottom:10px}
 @media(max-width:739px){form{padding:16px;gap:8px}h1{margin-top:16px;font-size:26px}h2{font-size:20px}}
-.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}.panel{background:white;border:1px solid #deded5;border-radius:18px;padding:18px;overflow-wrap:anywhere}.panel h2{margin:6px 0}.panel p{font-size:15px}.panel small{display:block}.panel a,.panel button{display:inline-block;color:#12574e;padding:9px 8px;font-size:15px}.panel textarea{width:100%;min-height:150px;font:inherit}.panel select{width:100%;background:#eee}.panel details{margin-top:10px}.panel strong{color:#905510}.panel input{max-width:100%}#dual>p{font-size:14px;color:#536b64}summary{padding:7px 0}</style>
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}.panel{background:white;border:1px solid #deded5;border-radius:18px;padding:18px;overflow-wrap:anywhere}.panel h2{margin:6px 0}.panel p{font-size:15px}.panel small{display:block}.panel a,.panel button{display:inline-block;color:#12574e;padding:9px 8px;font-size:15px}.panel textarea{width:100%;min-height:150px;font:inherit}.panel select{width:100%;background:#eee}.panel details{margin-top:10px}.panel strong{color:#905510}.panel input{max-width:100%}#dual>p{font-size:14px;color:#536b64}summary{padding:7px 0}[hidden]{display:none!important} #account form{display:flex;flex-wrap:wrap;align-items:end;padding:12px} #account label{flex:1 1 180px;min-width:0} #account input{width:100%} #status{margin-top:8px}.panel form{display:flex;flex-direction:column;align-items:stretch;padding:12px}.panel form textarea{min-height:85px} .panel form button{background:#f3cf88}</style>
 <header><span>✧ ACADEMY</span><small>COLLEGIUM</small></header>
 <main>
-<h1>双轨学习</h1><div id="dual"></div><details><summary>独立课程与本地复习</summary>
+<h1>双轨学习</h1><div class="panel" id="account"><form id="login" method="dialog"><label>TaskRing 账号<input type="email" autocomplete="username" required></label><label>密码<input type="password" autocomplete="current-password" required></label><button>读取双轨</button></form><div hidden id="session"><button id="sync">刷新进度</button><button id="logout">退出账号</button></div><small role="status" id="status">登录仅在本页有效。刷新浏览器后需重新登录。</small></div><div id="dual"></div><details><summary>独立课程与本地复习</summary>
 <form>
 <label>所属学科<select name="track" id="subject"></select></label>
 <label>下一课<input name="lesson" required maxlength="100" placeholder="输入课程或想研究的问题"></label>
@@ -52,6 +52,6 @@ summary{cursor:pointer;font-weight:600}
 <details style="margin-top:24px"><summary>已完成</summary><section id="done"></section></details>
 <details><summary>学习记录</summary><section id="log"></section></details>
 </details></main>
-<footer>仅保存在当前浏览器<small id="network"></small></footer>
-<script src="dual.js"></script><script src="lessons.js"></script>
+<footer>独立课程仅保存在当前浏览器<small id="network"></small></footer>
+<script src="cloud.js"></script><script src="dual.js"></script><script src="lessons.js"></script>
 </html>
