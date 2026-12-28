@@ -77,7 +77,7 @@ function start(){
       }
     }
     if(!todo.childElementCount)todo.textContent='当前没有待学习的课程。'
-    $('summary').textContent='已完成 · '+done.length
+    $('#done').parentElement.querySelector('summary').textContent='已完成 · '+done.length
     const events=selected.flatMap(r=>(r.events||[]).map(e=>({...e,row:r}))).sort((a,b)=>b.time-a.time)
     if(!events.length)log.textContent='完成课程后，记录会显示在这里。'
     for(const e of events){

@@ -1,0 +1,125 @@
+'use strict'
+function verify(profile){
+  const {date,tracks,subjects}=profile
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||tracks.length!==2)throw Error()
+  const used=new Set()
+  tracks.forEach(({id,codes,history},i)=>{
+    if(id!==['LANGUAGE','KNOWLEDGE'][i]||codes.length!==[40,200][i]||
+      !Array.isArray(history)||history.some((h,n)=>h.idx!==n||h.code!==codes[n%codes.length]||h.k!==id))throw Error()
+    for(const code of codes){
+      if(!/^[A-Z]{2,6}$/.test(code))throw Error()
+      used.add(code)
+      const s=subjects[code]
+      for(const link of [s.url,s.drive,...(s.chat?[s.chat]:[]),...s.lessons.map(l=>l.url)]){
+        if(!['https://app.notion.com','https://www.notion.so','https://drive.google.com','https://docs.google.com','https://chatgpt.com'].includes(new URL(link).origin))throw Error()
+      }
+    }
+  })
+  if(used.size!==29)throw Error()
+  return profile
+}
+function current(t){return t.codes[t.history.length%t.codes.length]}
+if(typeof module!=='undefined')module.exports={verify,current}
+else mountDual()
+function mountDual(){
+  const root=document.querySelector('#dual')
+  function add(parent,tag,label=''){
+    const node=document.createElement(tag)
+    node.textContent=label
+    parent.append(node)
+    return node
+  }
+  function link(parent,label,url){
+    const a=add(parent,'a',label)
+    a.href=url
+    a.target='_blank'
+    a.rel='noopener noreferrer'
+  }
+  function panel(parent){
+    const box=add(parent,'div')
+    box.className='panel'
+    return box
+  }
+  function draw(data){
+    root.replaceChildren()
+    if(data){
+      add(root,'p',data.date+' JST · TaskRing 快照 · 两轨独立，实际完成后在 TaskRing 勾选。此页不会自动同步或推进。')
+      const grid=add(root,'div')
+      grid.className='tracks'
+      function subject(box,code){
+        const s=data.subjects[code]
+        const t=data.tracks.find(track=>track.codes.includes(code))
+        const weight=t.codes.filter(c=>c===code).length*100/t.codes.length
+        add(box,'h2',s.name+' · '+code)
+        add(box,'small',s.group+'　轮换权重 '+weight+'%')
+        const last=s.lessons.at(-1)
+        if(last)link(box,'最近归档 · '+last.title,last.url)
+        else add(box,'p','暂无编号课次，先核查历史档案与起点。')
+        if(s.note)add(box,'p',s.note)
+        if(s.chat)link(box,'授课 Chat ↗',s.chat)
+        else add(box,'small','授课 Chat 待登记')
+        link(box,'知识档案 ↗',s.url)
+        link(box,'专业大纲 ↗',s.drive)
+        const prompt=add(box,'details')
+        add(prompt,'summary','授课指令')
+        const area=add(prompt,'textarea')
+        area.readOnly=true
+        area.setAttribute('aria-label','授课指令')
+        area.value=['继续 '+code+' '+s.name+'。先读取档案、最近课程、学习反馈和正式大纲，核对当前课次和先修知识。',s.url,s.drive,last?.url,s.note,'若资料无法读取请说明缺口。未完成的单元先续学，不重复建课。按知识点编号组织复测、机制讲解、例题和独立练习，末尾给可复制反馈模板。收到回答后再批改，分别记录覆盖、掌握证据和巩固情况。未经实际反馈不标记完成，不推进 TaskRing。'].filter(Boolean).join('\n')
+        add(prompt,'button','复制指令').onclick=async e=>{
+          try{await navigator.clipboard.writeText(area.value);e.target.textContent='已复制'}
+          catch{area.select();e.target.textContent='已选中，请手动复制'}
+        }
+        if(last){
+          const archive=add(box,'details')
+          add(archive,'summary','编号课次 · '+s.lessons.length)
+          for(const l of [...s.lessons].reverse()){link(archive,l.title,l.url);add(archive,'br')}
+        }
+      }
+      for(const t of data.tracks){
+        const box=panel(grid),n=t.history.length
+        add(box,'strong',(t.id==='LANGUAGE'?'语言轨':'知识轨')+'　下一节点 '+(n%t.codes.length+1)+' / '+t.codes.length)
+        subject(box,current(t))
+        const more=add(box,'details')
+        add(more,'summary','查看轮换与执行记录')
+        add(more,'p','后续三次 · '+[1,2,3].map(i=>data.subjects[t.codes[(n+i)%t.codes.length]].name).join(' → '))
+        for(const h of [...t.history].reverse())add(more,'p',h.d+'　'+data.subjects[h.code].name+' ✓')
+      }
+      add(root,'p','执行次数、归档课次和掌握程度分别记录。掌握证据见学科知识档案。')
+      const catalog=panel(root)
+      add(catalog,'strong','全部学科')
+      const select=add(catalog,'select')
+      select.setAttribute('aria-label','全部学科')
+      for(const t of data.tracks)for(const code of new Set(t.codes)){
+        const s=data.subjects[code]
+        select.add(new Option(s.group+' / '+code+' '+s.name,code))
+      }
+      const body=add(catalog,'div')
+      select.onchange=()=>{body.replaceChildren();subject(body,select.value)}
+      select.onchange()
+      const download=add(root,'button','导出私有快照')
+      download.onclick=()=>{
+        const a=document.createElement('a')
+        a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+        a.download='ACADEMY-'+data.date+'.json'
+        a.click()
+        setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+      }
+    }
+    const area=add(root,'details')
+    area.open=!data
+    add(area,'summary','载入 TaskRing 双轨快照')
+    add(area,'p','选择私有版导出的 JSON。仅在本页读取，刷新后需重新载入。')
+    const file=add(area,'input')
+    file.type='file'
+    file.accept='.json'
+    const error=add(area,'p')
+    file.onchange=async()=>{
+      if(!file.files.length)return
+      try{draw(verify(JSON.parse(await file.files[0].text())))}
+      catch{error.textContent='快照格式或轮换记录异常，请检查文件。'}
+    }
+  }
+  const embedded=document.querySelector('#profile')
+  draw(embedded?verify(JSON.parse(embedded.textContent)):null)
+}
