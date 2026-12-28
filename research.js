@@ -16,6 +16,7 @@ if(typeof module!=='undefined')module.exports={researchLink,writeProject}
 function initResearch(api){
   const el=id=>document.getElementById(id)
   const root=el('research'),study=el('studyTab'),research=el('researchTab')
+  const lab=el('labTab')
   const phases=['待整理','研究中','暂缓','已归档']
   let generation=0,rows=[],filter='进行与待整理',editing=false
   function add(parent,tag,text=''){
@@ -30,16 +31,18 @@ function initResearch(api){
     b.onclick=action
     return b
   }
-  function show(active){
+  function show(active,isLab=false){
     generation++
     root.hidden=!active
     el('dual').hidden=active
     el('sync').hidden=active
     el('status').hidden=active
-    el('heading').textContent=active?'开放研究':'双轨学习'
+    el('heading').textContent=isLab?'实验研发':active?'开放研究':'双轨学习'
     study.setAttribute('aria-pressed',String(!active))
-    research.setAttribute('aria-pressed',String(active))
-    research.disabled=active
+    research.setAttribute('aria-pressed',String(active&&!isLab))
+    lab.setAttribute('aria-pressed',String(isLab))
+    lab.disabled=isLab
+    research.disabled=active&&!isLab
     editing=false
     root.replaceChildren()
   }
@@ -149,7 +152,14 @@ function initResearch(api){
       }finally{save.disabled=cancel.disabled=false}
     }
   }
-  study.onclick=()=>{if(!editing||confirm('放弃未保存的研究编辑？'))show(false)}
-  research.onclick=()=>{show(true);load()}
+  function canLeave(){return !editing||confirm('放弃未保存的编辑？')}
+  study.onclick=()=>{if(canLeave())show(false)}
+  research.onclick=()=>{if(canLeave()){show(true);load()}}
+  lab.onclick=()=>{
+    if(!canLeave())return
+    show(true,true)
+    const rev=generation
+    mountLab({root,api,add,button,link,active:()=>rev===generation,dirty:value=>{editing=value}})
+  }
   return {enable(){el('tabs').hidden=false},reset(){show(false);rows=[];filter='进行与待整理';el('tabs').hidden=true}}
 }

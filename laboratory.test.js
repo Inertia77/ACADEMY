@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict')
+const {labRepository,experimentWrite}=require('./laboratory.js')
+assert(labRepository('https://github.com/example/demo'))
+for(const bad of ['https://github.com.evil.test/a/b','javascript:void(0)','https://github.com/a/..','https://github.com/a/b?token=test',null])assert(!labRepository(bad))
+assert.equal(experimentWrite({},{} )[2],'POST')
+assert.deepEqual(experimentWrite({id:'a',revision:2},{phase:'归档'}),['/rest/v1/academy_experiments?id=eq.a&revision=eq.2',{phase:'归档'},'PATCH',true])
