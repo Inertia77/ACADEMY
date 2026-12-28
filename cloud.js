@@ -5,7 +5,9 @@ function connectAcademy(draw,validate){
   const by=id=>document.getElementById(id)
   const login=by('login'),session=by('session'),status=by('status')
   let token='',generation=0,expiry
+  const research=typeof initResearch==='function'?initResearch(api):null
   function exit(message){
+    research?.reset()
     generation++
     token=''
     clearTimeout(expiry)
@@ -15,14 +17,15 @@ function connectAcademy(draw,validate){
     draw(null)
     status.textContent=message
   }
-  async function api(path,body){
+  async function api(path,body,method=body?'POST':'GET',representation=false){
     const headers={apikey,'Content-Type':'application/json'}
+    if(representation)headers.Prefer='return=representation'
     if(token)headers.Authorization='Bearer '+token
-    const res=await fetch(origin+path,{headers,method:body?'POST':'GET',
+    const res=await fetch(origin+path,{headers,method,
       body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',
       signal:AbortSignal.timeout(20000)})
     if(!res.ok)throw Error(String(res.status))
-    return res.status===201?null:res.json()
+    return res.status===201&&!representation?null:res.json()
   }
   async function refresh(){
     const rev=++generation
@@ -78,6 +81,7 @@ function connectAcademy(draw,validate){
         }
       }
       draw(data,feedback)
+      research?.enable()
       status.textContent='已读取 '+new Date().toLocaleTimeString('zh-CN',{timeZone:'Asia/Tokyo'})+' JST · 显示最近 500 条反馈。刷新前请保存输入。'
     }catch{
       if(rev===generation)exit('读取失败或轮换配置异常，未推进进度。请重新登录。')

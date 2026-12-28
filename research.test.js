@@ -1,0 +1,7 @@
+const assert=require('node:assert/strict')
+const {researchLink,writeProject}=require('./research.js')
+for(const url of ['javascript:alert(1)','https://chatgpt.com.evil.example/c/1','https://chatgpt.com@evil.example/c/1','https://chatgpt.com/'])assert.equal(researchLink(url,true),null)
+assert(researchLink('https://chatgpt.com/g/test/c/1',true))
+assert(researchLink('https://drive.google.com/'))
+assert.equal(writeProject({},{} )[2],'POST')
+assert.deepEqual(writeProject({id:'abc',revision:3},{phase:'已归档'}),['/rest/v1/academy_research?id=eq.abc&revision=eq.3',{phase:'已归档'},'PATCH',true])

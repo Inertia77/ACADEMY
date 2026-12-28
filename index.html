@@ -68,10 +68,25 @@ body{padding-inline:clamp(16px,4vw,42px);max-width:1000px}
  .tracks .panel a{font-size:14px}
  .tracks h2{font-size:22px}
 }
+
+#tabs{display:flex;gap:6px;margin:12px 0}
+#tabs button{flex:1}
+#tabs [aria-pressed=true],#research .primary{background:#123e38;color:white}
+#research .panel{margin:14px 0}
+#research p{white-space:pre-wrap}
+#research a{display:block}
+#research label{display:grid;gap:5px}
+#research form{background:#e4ece4;color:#123e38}
+#research textarea{border:0;border-radius:8px;padding:10px;resize:vertical}
+#research button{margin:4px}
+#research input,#research select{background:white}
+#research .bar{flex-wrap:wrap}
+#research [role=status]{color:#774513}
+main:has(#research:not([hidden]))>details{display:none}
 </style>
 <header><span><img src="mark.svg" width="32" height="32" alt=""> ACADEMY</span><small>COLLEGIUM</small></header>
 <main>
-<h1>双轨学习</h1><div class="panel" id="account"><div class="intro"><small>COLLEGIUM　 /　 01 + 02</small><h2>从上次停下的地方继续</h2><p>语言轨与知识轨各自推进，沿用 TaskRing 的学习顺序。</p></div><form id="login" method="dialog"><label>TaskRing 账号<input type="email" autocomplete="username" required></label><label>密码<input type="password" autocomplete="current-password" required></label><button>登录并继续学习</button></form><div hidden id="session"><button id="sync">刷新进度</button><button id="logout">退出账号</button></div><small role="status" id="status">登录仅在本页有效。刷新浏览器后需重新登录。</small></div><div id="dual"></div><details><summary>独立课程与本地复习</summary>
+<h1 id="heading">双轨学习</h1><nav hidden id="tabs"><button id="studyTab" aria-pressed="true">双轨学习</button><button id="researchTab" aria-pressed="false">开放研究</button></nav><div class="panel" id="account"><div class="intro"><small>COLLEGIUM　 /　 01 + 02</small><h2>从上次停下的地方继续</h2><p>语言轨与知识轨各自推进，沿用 TaskRing 的学习顺序。</p></div><form id="login" method="dialog"><label>TaskRing 账号<input type="email" autocomplete="username" required></label><label>密码<input type="password" autocomplete="current-password" required></label><button>登录并继续学习</button></form><div hidden id="session"><button id="sync">刷新进度</button><button id="logout">退出账号</button></div><small role="status" id="status">登录仅在本页有效。刷新浏览器后需重新登录。</small></div><section hidden id="research"></section><div id="dual"></div><details><summary>独立课程与本地复习</summary>
 <form>
 <label>所属学科<select name="track" id="subject"></select></label>
 <label>下一课<input name="lesson" required maxlength="100" placeholder="输入课程或想研究的问题"></label>
@@ -86,5 +101,5 @@ body{padding-inline:clamp(16px,4vw,42px);max-width:1000px}
 <details><summary>学习记录</summary><section id="log"></section></details>
 </details></main>
 <footer>独立课程仅保存在当前浏览器<small id="network"></small></footer>
-<script src="cloud.js"></script><script src="dual.js"></script><script src="lessons.js"></script>
+<script src="research.js"></script><script src="cloud.js"></script><script src="dual.js"></script><script src="lessons.js"></script>
 </html>
