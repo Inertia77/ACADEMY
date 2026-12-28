@@ -159,6 +159,67 @@ function connectAcademy(draw,validate){
           finally{save.disabled=false}
         }
       }
+      function planner(parent,t,code,add){
+        const area=add(parent,'details')
+        area.className='planEdit'
+        add(area,'summary',code?'管理学科链接':'调整后续轮换')
+        const form=add(area,'form')
+        const field=(label,tag)=>add(add(form,'label',label),tag)
+        const select=field(code?'资料类型':'待调整节点','select')
+        const value=field(code?'HTTPS 地址':'替换为',code?'input':'select')
+        const preview=add(form,'p')
+        const save=add(form,'button','保存调整')
+        save.type='submit'
+        let busy=false
+        if(code){
+          for(const [key,name] of [['chat','授课 Chat'],['notion','知识档案'],['drive','专业大纲']])select.add(new Option(name,key))
+          value.type='url';value.maxLength=2048
+          select.onchange=()=>{
+            value.value=data.subjects[code][select.value]||''
+            value.required=select.value!=='chat'
+            preview.textContent=select.value==='chat'?'填写 ChatGPT 对话网址，留空保存可解除关联。':'更改将同步至该学科的所有轮换节点。'
+          }
+        }else{
+          const count=c=>t.codes.filter(k=>k===c).length
+          for(let n=t.history.length+1;n<t.codes.length;n++){
+            const c=t.codes[n]
+            if(count(c)>1)select.add(new Option('第 '+(n+1)+' 次 · '+data.subjects[c].name+' '+c,String(n)))
+          }
+          if(!select.options.length){form.remove();add(area,'p','当前轮换没有可调整的未执行节点。');return}
+          for(const c of new Set(t.codes))value.add(new Option(data.subjects[c].name+' '+c,c))
+          select.onchange=value.onchange=()=>{
+            const old=t.codes[Number(select.value)],next=value.value
+            const pct=n=>n*100/t.codes.length+'%'
+            save.disabled=busy||old===next
+            preview.textContent=old===next?'请选择其他学科。':old+' '+pct(count(old))+' → '+pct(count(old)-1)+'　'+next+' '+pct(count(next))+' → '+pct(count(next)+1)
+          }
+          add(area,'p','按整轮计算权重。已完成、当前节点和每科最后一个名额受到保护。')
+        }
+        select.onchange()
+        const message=add(form,'p')
+        message.setAttribute('role','status')
+        form.onsubmit=async e=>{
+          e.preventDefault()
+          if(busy||save.disabled)return
+          if(code&&value.value){
+            const u=new URL(value.value)
+            const hosts={chat:['chatgpt.com'],notion:['app.notion.com','www.notion.so'],drive:['drive.google.com','docs.google.com']}
+            if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts[select.value].includes(u.hostname)){
+              message.textContent='请使用对应平台的 HTTPS 链接。';return
+            }
+          }
+          if(!confirm('保存至 ACADEMY 并同步 TaskRing？页面将刷新，请先保存其他输入。'))return
+          busy=true;save.disabled=true;message.textContent='保存中…'
+          try{
+            await api('/rest/v1/rpc/academy_plan_edit',{expected:data.version,track:t.id,completed:t.history.length,slot:code?null:Number(select.value),subject:code||value.value,resource:code?select.value:'slot',address:code?value.value.trim():null})
+            if(rev!==generation)return
+            await refresh()
+          }catch{
+            message.textContent='保存未确认，请刷新核对进度及配置后再修改。'
+          }finally{busy=false;save.disabled=false}
+        }
+      }
+      if(data.version)feedback.planner=planner
       needsRetry=false
       draw(data,feedback)
       research?.enable()

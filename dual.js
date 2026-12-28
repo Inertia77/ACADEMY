@@ -44,7 +44,7 @@ function mountDual(){
   function draw(data,cloud=null){
     root.replaceChildren()
     if(data){
-      add(root,'p',data.date+' JST · TaskRing · 两轨独立，实际完成后在 TaskRing 勾选。本页不会推进轮换。')
+      add(root,'p',data.date+' JST · ACADEMY · 两轨独立，实际完成后在 TaskRing 勾选。本页不会推进轮换。')
       if(cloud)add(root,"p","执行进度来自本次查询。课程索引与教学提示为 "+(data.archiveDate||"暂无")+" 的存档，最新反馈请查知识档案。")
       const grid=add(root,'div');root.prepend(grid)
       grid.className='tracks'
@@ -63,6 +63,7 @@ function mountDual(){
         link(box,'知识档案 ↗',s.url)
         link(box,'专业大纲 ↗',s.drive)
         if(cloud)cloud(box,code,add)
+        if(box.tagName!=='DETAILS')cloud?.planner?.(box,t,code,add)
         const prompt=add(box,'details')
         add(prompt,'summary','授课指令')
         const area=add(prompt,'textarea')
@@ -91,6 +92,7 @@ function mountDual(){
         const detail=add(box,'details')
         add(detail,'summary','课程档案、授课指令与反馈')
         subject(detail,code)
+        cloud?.planner?.(box,t,null,add)
         const more=add(box,'details')
         add(more,'summary','查看轮换与执行记录')
         add(more,'p','后续三次 · '+[1,2,3].map(i=>data.subjects[t.codes[(n+i)%t.codes.length]].name).join(' → '))
