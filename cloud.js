@@ -6,7 +6,10 @@ function connectAcademy(draw,validate){
   const login=by('login'),session=by('session'),status=by('status')
   let token='',generation=0,expiry
   const research=typeof initResearch==='function'?initResearch(api):null
-  function exit(message){
+  const cacheKey='academy.tab.v1'
+  function clearSession(){try{sessionStorage.removeItem(cacheKey)}catch{}}
+  function exit(message,preserve=false){
+    if(!preserve)clearSession()
     research?.reset()
     generation++
     token=''
@@ -98,6 +101,10 @@ function connectAcademy(draw,validate){
     try{
       const auth=await api('/auth/v1/token?grant_type=password',{email:email.value.trim(),password:password.value})
       if(rev!==generation||!auth.access_token)throw Error()
+      clearSession()
+      if(by('keep')?.checked){
+        try{sessionStorage.setItem(cacheKey,JSON.stringify({access:auth.access_token,until:Date.now()+auth.expires_in*1000}))}catch{}
+      }
       token=auth.access_token
       login.reset()
       login.hidden=true
@@ -107,5 +114,21 @@ function connectAcademy(draw,validate){
     }catch{if(rev===generation)exit('登录失败，请核对账号和网络。')}
     finally{submit.disabled=false}
   }
-  window.addEventListener('pagehide',()=>exit('请重新登录。'))
+  function restore(){
+    if(token)return
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(cacheKey))
+      if(!saved)return
+      const remaining=saved.until-Date.now()
+      if(typeof saved.access!=='string'||!saved.access||!Number.isFinite(remaining)||remaining<=0)return clearSession()
+      token=saved.access
+      login.hidden=true
+      session.hidden=false
+      expiry=setTimeout(()=>exit('登录已过期。'),remaining)
+      refresh()
+    }catch{clearSession()}
+  }
+  window.addEventListener('pagehide',()=>exit('请重新登录。',true))
+  window.addEventListener('pageshow',restore)
+  restore()
 }

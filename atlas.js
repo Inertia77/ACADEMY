@@ -36,7 +36,7 @@ function indexMatch(row,type,q){
   const text=[row.title,row.parent,row.body,...row.urls.keys()].join(' ').toLowerCase()
   return (type==='全部'||row.type===type)&&q.toLowerCase().trim().split(/\s+/).every(word=>text.includes(word))
 }
-if(typeof module!=='undefined')module.exports={indexEntries,indexMatch}
+if(typeof module!=='undefined')module.exports={indexEntries,indexMatch,notionId}
 async function mountIndex(ui,map){
   const {root,api,add,button,link,active}=ui
   root.replaceChildren()
@@ -68,7 +68,8 @@ async function mountIndex(ui,map){
   add(bar,'strong',map?'ATLAS　 /　 '+groupNames.size+' 个学科群':'LIBRARY　 /　 '+rows.length+' 条记录')
   button(bar,'刷新索引',()=>mountIndex(ui,map))
   add(root,'p',subjects.length+' 门学科 · '+lessons.length+' 课 · '+topics.length+' 项研究 · '+works.length+' 件作品 · '+labs.length+' 项实验')
-  add(root,'small','课程目录快照　'+(profile?.archiveDate||'暂无')+'　·　仅检索已收录内容')
+  add(root,'small','基础快照（含后续补录）　'+(profile?.archiveDate||'暂无')+'　·　仅检索已收录内容')
+  if(!map&&profile)lessonEntry(ui,profile)
   const input=add(root,'input')
   input.type='search'
   input.placeholder='输入学科、课号、课题或关键词'
@@ -123,4 +124,54 @@ async function mountIndex(ui,map){
   }
   input.oninput=select.onchange=render
   render()
+}
+
+function notionId(raw){
+  try{
+    const u=new URL(raw)
+    if(!['https://app.notion.com','https://www.notion.so','https://notion.so'].includes(u.origin)||u.username||u.password)return null
+    return u.pathname.replaceAll('-','').match(/([a-f0-9]{32})\/?$/i)?.[1].toLowerCase()||null
+  }catch{return null}
+}
+function lessonEntry(ui,profile){
+  const {root,api,add,active}=ui
+  const area=add(root,'details')
+  add(area,'summary','补录 Notion 新课')
+  const form=add(area,'form')
+  form.method='dialog'
+  const field=(label,tag='input')=>add(add(form,'label',label),tag)
+  const subject=field('学科','select')
+  for(const [code,s] of Object.entries(profile.subjects))subject.add(new Option(code+' · '+s.name,code))
+  const date=field('课程日期')
+  date.type='date'
+  date.value=date.max=profile.date
+  const code=field('课次（如 L009 或 L002B）')
+  code.pattern='L[0-9]{3,5}[A-Z]?'
+  const title=field('课名')
+  title.maxLength=160
+  const page=field('Notion 课程页面链接')
+  page.type='url'
+  for(const input of [date,code,title,page])input.required=true
+  add(form,'p','请先在 Notion 归档。补录只追加索引，不能验证页面内容，也不会改变学习进度。')
+  const save=add(form,'button','追加课程索引')
+  const message=add(form,'p')
+  message.setAttribute('role','status')
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(save.disabled||!active())return
+    const id=notionId(page.value)
+    if(!id||!title.value.trim()){message.textContent='请核对课名及 Notion 页面链接。';return}
+    const name=[date.value,subject.value,code.value,title.value.trim()].join('｜')
+    save.disabled=true
+    try{
+      const added=await api('/rest/v1/rpc/academy_append_lesson',{p_code:subject.value,p_title:name,p_page:id})
+      if(!active())return
+      if(!added){message.textContent='页面或课次已收录，保留原记录。';return}
+      const check=await api('/rest/v1/rpc/academy_tracks',{})
+      if(!check.subjects[subject.value].lessons.some(l=>l.title===name&&notionId(l.url)===id))throw Error()
+      message.textContent='已回读确认。点击刷新索引查看，双轨首页请刷新进度。'
+      form.reset()
+    }catch{message.textContent='未确认写入，请刷新核对。仅支持追加最新课程。'}
+    finally{save.disabled=false}
+  }
 }

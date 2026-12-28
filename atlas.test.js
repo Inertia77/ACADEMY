@@ -30,3 +30,9 @@ test('partial outage preserves other results and stale loads cannot redraw',asyn
   await ctx.mountIndex({...ui,active:()=>false},false)
   assert.equal(labels.length,n+1)
 })
+test('lesson URL handling',()=>{
+  const {notionId}=require('./atlas.js')
+  const id='a'.repeat(32)
+  assert.equal(notionId('https://www.notion.so/title-'+id+'?pvs=4'),id)
+  assert.equal(notionId('https://app.notion.com.evil.example/p/'+id),null)
+})

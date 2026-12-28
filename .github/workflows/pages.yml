@@ -11,7 +11,20 @@ concurrency:
   group: academy-pages
   cancel-in-progress: false
 jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --no-save --ignore-scripts playwright-core@1.55.0
+          python3 -m http.server 8038 --bind 127.0.0.1 &
+          node smoke.cjs
   publish:
+    needs: browser-test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
