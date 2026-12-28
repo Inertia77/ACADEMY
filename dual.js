@@ -46,19 +46,19 @@ function mountDual(){
     if(data){
       add(root,'p',data.date+' JST · TaskRing · 两轨独立，实际完成后在 TaskRing 勾选。本页不会推进轮换。')
       if(cloud)add(root,"p","执行进度来自本次查询。课程索引与教学提示为 "+(data.archiveDate||"暂无")+" 的存档，最新反馈请查知识档案。")
-      const grid=add(root,'div')
+      const grid=add(root,'div');root.prepend(grid)
       grid.className='tracks'
       function subject(box,code){
         const s=data.subjects[code]
         const t=data.tracks.find(track=>track.codes.includes(code))
         const weight=t.codes.filter(c=>c===code).length*100/t.codes.length
-        add(box,'h2',s.name+' · '+code)
+        if(box.tagName!=='DETAILS')add(box,'h2',s.name+' · '+code)
         add(box,'small',s.group+'　轮换权重 '+weight+'%')
         const last=s.lessons.at(-1)
         if(last)link(box,'最近归档 · '+last.title,last.url)
         else add(box,'p','暂无编号课次，先核查历史档案与起点。')
-        if(s.note)add(box,'p',s.note)
-        if(s.chat)link(box,'授课 Chat ↗',s.chat)
+        if(s.note&&box.tagName!=='DETAILS')add(box,'p',s.note)
+        if(s.chat){if(box.tagName!=='DETAILS')link(box,'授课 Chat ↗',s.chat)}
         else add(box,'small','授课 Chat 待登记')
         link(box,'知识档案 ↗',s.url)
         link(box,'专业大纲 ↗',s.drive)
@@ -82,15 +82,23 @@ function mountDual(){
       for(const t of data.tracks){
         const box=panel(grid),n=t.history.length
         add(box,'strong',(t.id==='LANGUAGE'?'语言轨':'知识轨')+'　下一节点 '+(n%t.codes.length+1)+' / '+t.codes.length)
-        subject(box,current(t))
+        const code=current(t)
+        const item=data.subjects[code]
+        if(item.chat)link(box,'授课 Chat ↗',item.chat)
+        const title=add(box,'h2',item.name+' · '+code)
+        box.insertBefore(title,box.children[1])
+        if(item.note)add(box,'p',item.note)
+        const detail=add(box,'details')
+        add(detail,'summary','课程档案、授课指令与反馈')
+        subject(detail,code)
         const more=add(box,'details')
         add(more,'summary','查看轮换与执行记录')
         add(more,'p','后续三次 · '+[1,2,3].map(i=>data.subjects[t.codes[(n+i)%t.codes.length]].name).join(' → '))
         for(const h of [...t.history].reverse())add(more,'p',h.d+'　'+data.subjects[h.code].name+' ✓')
       }
       add(root,'p','执行次数、归档课次和掌握程度分别记录。掌握证据见学科知识档案。')
-      const catalog=panel(root)
-      add(catalog,'strong','全部学科')
+      const catalog=add(root,'details');catalog.className='panel catalog'
+      add(catalog,'summary','全部学科 · '+Object.keys(data.subjects).length)
       const select=add(catalog,'select')
       select.setAttribute('aria-label','全部学科')
       for(const t of data.tracks)for(const code of new Set(t.codes)){
@@ -111,7 +119,7 @@ function mountDual(){
       }
     }
     const area=add(root,'details')
-    area.open=!data
+    area.open=false
     add(area,'summary','载入 TaskRing 双轨快照')
     add(area,'p','选择私有版导出的 JSON。仅在本页读取，刷新后需重新载入。')
     const file=add(area,'input')
