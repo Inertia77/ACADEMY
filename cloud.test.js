@@ -7,14 +7,14 @@ test('login, read, submit feedback and clear account view',async()=>{
   const controls={login:{elements:fields,reset(){}},status:{},session:{},sync:{},logout:{}}
   const paths=[]
   let view,feedback
-  const context={
+  const context={crypto:require('node:crypto'),
     document:{getElementById:id=>controls[id]},window:{addEventListener(){}},
     setTimeout:()=>0,clearTimeout(){},AbortSignal,Option:class{},
     fetch:async(url,options)=>{
       const path=new URL(url).pathname
       paths.push(path)
       if(paths.length>1)assert.equal(options.headers.Authorization,'Bearer test')
-      const body=[{access_token:'test',expires_in:60},{tracks:[]},[]][paths.length-1]
+      const body=[{access_token:'test',refresh_token:'fixture',expires_in:60},{tracks:[]},[]][paths.length-1]
       return {ok:true,status:body?200:201,json:async()=>body}
     }
   }

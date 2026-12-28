@@ -6,10 +6,36 @@ function connectAcademy(draw,validate){
   const login=by('login'),session=by('session'),status=by('status')
   let token='',generation=0,expiry
   const research=typeof initResearch==='function'?initResearch(api):null
-  const cacheKey='academy.tab.v1'
-  function clearSession(){try{sessionStorage.removeItem(cacheKey)}catch{}}
+  const cacheKey='academy.session.v2'
+  let current=null,storage=null,pending=null,needsRetry=false
+  function read(){
+    try{return JSON.parse(storage.getItem(cacheKey))}catch{return null}
+  }
+  function plan(ms){
+    clearTimeout(expiry)
+    expiry=setTimeout(()=>renew().catch(()=>{}),Math.max(1000,ms))
+  }
+  function adopt(value){
+    current=value
+    token=value.access
+    plan(value.until-Date.now()-45000)
+  }
+  function storeAuth(auth,id){
+    if(!auth.access_token||!auth.refresh_token||!(auth.expires_in>0))throw Error('session')
+    const value={access:auth.access_token,refresh:auth.refresh_token,until:Date.now()+auth.expires_in*1000,id}
+    if(storage){
+      try{storage.setItem(cacheKey,JSON.stringify(value))}catch{storage=null}
+    }
+    adopt(value)
+  }
   function exit(message,preserve=false){
-    if(!preserve)clearSession()
+    if(!preserve&&current&&read()?.id===current.id){
+      try{storage.removeItem(cacheKey)}catch{}
+    }
+    current=null
+    storage=null
+    pending=null
+    needsRetry=false
     research?.reset()
     generation++
     token=''
@@ -20,18 +46,68 @@ function connectAcademy(draw,validate){
     draw(null)
     status.textContent=message
   }
-  async function api(path,body,method=body?'POST':'GET',representation=false){
+  async function request(path,body,method,representation,bearer){
     const headers={apikey,'Content-Type':'application/json'}
     if(representation)headers.Prefer='return=representation'
-    if(token)headers.Authorization='Bearer '+token
+    if(bearer)headers.Authorization='Bearer '+bearer
     const res=await fetch(origin+path,{headers,method,
       body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',
       signal:AbortSignal.timeout(20000)})
-    if(!res.ok)throw Error(String(res.status))
-    return res.status===201&&!representation?null:res.json()
+    if(!res.ok){
+      const error=Error(String(res.status))
+      try{error.code=(await res.json()).code}catch{}
+      throw error
+    }
+    return res.status===204||res.status===201&&!representation?null:res.json()
+  }
+  async function renew(rejected){
+    if(!current)throw Error('signed out')
+    if(pending)return pending
+    const id=current.id
+    const run=async()=>{
+      if(current?.id!==id)throw Error('changed')
+      if(storage){
+        const saved=read()
+        if(saved?.id!==id){exit('登录状态已变更。',true);throw Error('changed')}
+        if(saved.access!==token)adopt(saved)
+      }
+      if(token!==rejected&&current.until>Date.now()+45000){plan(current.until-Date.now()-45000);return}
+      const previous=current.refresh
+      try{
+        const auth=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:previous},'POST')
+        if(current?.id!==id||storage&&read()?.id!==id)throw Error('changed')
+        storeAuth(auth,id)
+      }catch(err){
+        if(current?.id===id){
+          const newer=read()
+          if(newer?.id===id&&newer.refresh!==previous){adopt(newer);return}
+          if(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','user_banned'].includes(err.code)||['400','401','403'].includes(err.message)){
+            exit('登录已失效，请重新登录。')
+          }else plan(20000)
+        }
+        throw err
+      }
+    }
+    const work=window.navigator?.locks?.request?window.navigator.locks.request(cacheKey,run):run()
+    pending=work
+    try{await work}finally{if(pending===work)pending=null}
+  }
+  async function api(path,body,method=body?'POST':'GET',representation=false){
+    if(!current)throw Error('signed out')
+    const id=current.id
+    if(current.until<=Date.now()+45000)await renew()
+    if(current?.id!==id)throw Error('changed')
+    const sent=token
+    try{return await request(path,body,method,representation,sent)}
+    catch(error){
+      if(error.message!=='401'||current?.id!==id)throw error
+      await renew(sent)
+      if(current?.id!==id)throw error
+      return request(path,body,method,representation,token)
+    }
   }
   async function refresh(){
-    const rev=++generation
+    const rev=generation
     status.textContent='读取中…'
     by('sync').disabled=true
     try{
@@ -83,15 +159,20 @@ function connectAcademy(draw,validate){
           finally{save.disabled=false}
         }
       }
+      needsRetry=false
       draw(data,feedback)
       research?.enable()
-      status.textContent='已读取 '+new Date().toLocaleTimeString('zh-CN',{timeZone:'Asia/Tokyo'})+' JST · 显示最近 500 条反馈。刷新前请保存输入。'
+      status.textContent=(storage?'':'浏览器禁止保存，仅本页有效。')+'已读取 '+new Date().toLocaleTimeString('zh-CN',{timeZone:'Asia/Tokyo'})+' JST · 显示最近 500 条反馈。刷新前请保存输入。'
     }catch{
-      if(rev===generation)exit('读取失败或轮换配置异常，未推进进度。请重新登录。')
+      if(rev===generation){needsRetry=true;status.textContent='读取失败，登录已保留。请检查网络并点击刷新进度。'}
     }finally{by('sync').disabled=false}
   }
   by('sync').onclick=refresh
-  by('logout').onclick=()=>exit('已退出本页。')
+  by('logout').onclick=()=>{
+    const old=token
+    exit('已退出本设备。')
+    if(old)request('/auth/v1/logout?scope=local',null,'POST',false,old).catch(()=>{})
+  }
   login.onsubmit=async e=>{
     e.preventDefault()
     const rev=++generation
@@ -99,35 +180,49 @@ function connectAcademy(draw,validate){
     submit.disabled=true
     status.textContent='验证账号中…'
     try{
-      const auth=await api('/auth/v1/token?grant_type=password',{email:email.value.trim(),password:password.value})
-      if(rev!==generation||!auth.access_token)throw Error()
-      clearSession()
-      if(by('keep')?.checked){
-        try{sessionStorage.setItem(cacheKey,JSON.stringify({access:auth.access_token,until:Date.now()+auth.expires_in*1000}))}catch{}
-      }
-      token=auth.access_token
+      const auth=await request('/auth/v1/token?grant_type=password',{email:email.value.trim(),password:password.value},'POST')
+      if(rev!==generation)return
+      try{storage=by('keep')?.checked?localStorage:sessionStorage}catch{storage=null}
+      storeAuth(auth,crypto.randomUUID())
       login.reset()
       login.hidden=true
       session.hidden=false
-      expiry=setTimeout(()=>exit('登录已过期。'),auth.expires_in*1000)
       await refresh()
     }catch{if(rev===generation)exit('登录失败，请核对账号和网络。')}
     finally{submit.disabled=false}
   }
   function restore(){
-    if(token)return
-    try{
-      const saved=JSON.parse(sessionStorage.getItem(cacheKey))
-      if(!saved)return
-      const remaining=saved.until-Date.now()
-      if(typeof saved.access!=='string'||!saved.access||!Number.isFinite(remaining)||remaining<=0)return clearSession()
-      token=saved.access
+    if(current)return
+    try{sessionStorage.removeItem('academy.tab.v1')}catch{}
+    for(const name of ['sessionStorage','localStorage']){
+      try{storage=window[name]}catch{continue}
+      const saved=read()
+      if(!saved?.id||!saved.access||!saved.refresh||!Number.isFinite(saved.until))continue
+      generation++
+      adopt(saved)
       login.hidden=true
       session.hidden=false
-      expiry=setTimeout(()=>exit('登录已过期。'),remaining)
       refresh()
-    }catch{clearSession()}
+      return
+    }
+    storage=null
   }
+  window.addEventListener('storage',e=>{
+    if(e.key!==cacheKey&&e.key!==null)return
+    if(current&&storage===e.storageArea){
+      const saved=read()
+      if(saved?.id===current.id){adopt(saved);return}
+      exit('本机登录状态已变更。',true)
+    }
+    if(!current)restore()
+  })
+  function resume(){
+    if(!current)return
+    if(needsRetry&&!by('sync').disabled)refresh()
+    else if(current.until<=Date.now()+45000)renew().catch(()=>{})
+  }
+  window.addEventListener('online',resume)
+  window.addEventListener('focus',resume)
   window.addEventListener('pagehide',()=>exit('请重新登录。',true))
   window.addEventListener('pageshow',restore)
   restore()

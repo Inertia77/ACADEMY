@@ -7,35 +7,70 @@ async function run(){
   const b=await chromium.launch({channel:'chrome',headless:true})
   try{
     for(const width of [360,390,1280]){
-      const p=await b.newPage({viewport:{width,height:820}})
-      p.setDefaultTimeout(6000)
+      const context=await b.newContext({viewport:{width,height:820}})
+      let p=await context.newPage()
+      context.setDefaultTimeout(7000)
+      let passwords=0,rotations=0,rejectOld=false,unavailable=false
       const errors=[]
       p.on('pageerror',e=>errors.push(e.message))
-      await p.route('https://*.supabase.co/**',route=>{
+      await context.route('https://*.supabase.co/**',route=>{
         const path=new URL(route.request().url()).pathname
-        return route.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},json:path.includes('/token')?{access_token:'demo',expires_in:600}:path.includes('academy_tracks')?{date:'2026-12-28',subjects,tracks}:[]})
+        const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'}
+        if(route.request().method()==='OPTIONS')return route.fulfill({headers,status:204})
+        if(path.includes('/token')){
+          if(route.request().url().includes('grant_type=password'))passwords++
+          else rotations++
+          return route.fulfill({headers,json:{access_token:'demo'+rotations,refresh_token:'fixture'+rotations,expires_in:600}})
+        }
+        if(unavailable)return route.fulfill({headers,status:503,json:{}})
+        if(rejectOld&&route.request().headers().authorization==='Bearer demo0')return route.fulfill({headers,status:401,json:{}})
+        return route.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},json:path.includes('academy_tracks')?{date:'2026-12-28',subjects,tracks}:[]})
       })
       await p.goto('http://127.0.0.1:8038/')
       await p.fill('#login input[type=email]','test@example.invalid')
       await p.fill('#login input[type=password]','fixture')
-      await p.check('#keep')
+      assert(await p.isChecked('#keep'))
       await p.click('#login button')
       await p.waitForSelector('.tracks')
       await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
-      await p.reload()
+      for(let i=0;i<5;i++){
+        await p.reload()
+        await p.waitForSelector('.tracks')
+      }
+      await p.close()
+      p=await context.newPage()
+      p.on('pageerror',e=>errors.push(e.message))
+      const home='http://127.0.0.1:8038/'
+      await p.goto(home)
       await p.waitForSelector('.tracks')
+      unavailable=true
+      await p.reload()
+      await p.getByText(/登录已保留/).waitFor()
+      unavailable=false
+      rejectOld=true
+      await p.click('#sync')
+      await p.waitForSelector('.tracks')
+      assert.equal(rotations,1)
+      assert.equal(passwords,1)
+      const peer=await context.newPage()
+      await peer.goto(home)
+      await peer.waitForSelector('.tracks')
+      assert.equal(rotations,1)
+      console.log(width,'five reloads, reopen, 503 recovery and 401 token rotation passed')
       for(const [id,selector] of Object.entries({research:'.bar button',lab:'.labIntro',atelier:'.artbar',atlas:'.indexList',library:'.indexList',study:'.tracks'})){
         await p.click('#'+id+'Tab')
         await p.waitForSelector(id==='study'?selector:'#research '+selector)
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+id)
       }
       await p.click('#logout')
+      await peer.waitForSelector('#login')
+      await peer.close()
       await p.context().setOffline(true)
       await p.reload()
       await p.waitForSelector('#login')
       assert.deepEqual(errors,[])
       console.log(width,'six modules, session restore, logout and offline shell OK')
-      await p.close()
+      await context.close()
     }
   }finally{await b.close()}
 }
