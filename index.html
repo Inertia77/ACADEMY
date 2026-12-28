@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123e38">
+<title>ACADEMY · 学习手册</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="mark.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#f7f5ee;color:#123e38;max-width:880px;padding:0 5vw 60px;font:16px/1.6 system-ui}
+header,article,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:20px 0;border-bottom:1px solid #becac1;font: bold 18px Georgia;letter-spacing:3px}
+small,footer{font:13px system-ui;letter-spacing:0;color:#536b64}
+h1{font: bold 32px Georgia,serif;margin:32px 0 16px}
+form{padding:24px;background:#123e38;color:white;border-radius:18px;display:grid;gap:14px}
+input,button,select{font:inherit;padding:11px;border:0;border-radius:8px;min-width:0}
+button{cursor:pointer;background:#e4ece4;color:#123e38;font-weight:600}
+form button{background:#f3cf88}
+label{display:grid;gap:6px;font-size:14px}
+input,select{background:white;color:#153c35;width:100%}
+article{border-bottom:1px solid #ccd5cb;padding:16px 0}
+article div{overflow-wrap:anywhere;min-width:0}
+article button{flex:none}
+footer{margin-top:30px}
+@media(min-width:740px){form{grid-template-columns:1fr 2fr auto;align-items:end}}
+</style>
+<header><span>✧ ACADEMY</span><small>COLLEGIUM</small></header>
+<main>
+<h1>学习手册</h1>
+<form>
+<label>学习轨道<select name="track"><option>语言</option><option>学科</option></select></label>
+<label>下一课<input name="lesson" required maxlength="100" placeholder="输入课程或想研究的问题"></label>
+<button>加入计划</button>
+</form>
+<p role="alert"></p>
+<h2>待学习</h2><section id="todo"></section>
+<details style="margin-top:24px"><summary>已完成</summary><section id="done"></section></details>
+</main>
+<footer>仅保存在当前浏览器<small id="network"></small></footer>
+<script>
+const form=document.querySelector('form')
+const warning=document.querySelector('[role=alert]')
+const key='academy.lessons.v1'
+let rows=[]
+function render(){
+  for(const finished of [false,true]){
+    const container=document.querySelector(finished?'#done':'#todo')
+    container.replaceChildren()
+    const items=rows.filter(row=>row.finished===finished)
+    if(!items.length) container.textContent=finished?'还没有已完成的课程':'在上方添加下一课。'
+    for(const row of items){
+      const article=document.createElement('article')
+      const info=document.createElement('div')
+      const tag=document.createElement('small')
+      tag.textContent=row.track
+      info.append(tag,document.createElement('br'),row.lesson)
+      const btn=document.createElement('button')
+      btn.textContent=finished?'恢复':'完成'
+      btn.onclick=()=>save(rows.map(item=>item===row?{...item,finished:!finished}:item))
+      article.append(info,btn)
+      container.append(article)
+    }
+  }
+  document.querySelector('summary').textContent='已完成 · '+rows.filter(r=>r.finished).length
+}
+function read(){
+  try{
+    const data=JSON.parse(localStorage.getItem(key)??'[]')
+    if(!Array.isArray(data)||!data.every(r=>typeof r.lesson==='string'&&typeof r.finished==='boolean'&&typeof r.track==='string'))throw Error()
+    rows=data
+    warning.textContent=''
+    render()
+  }catch{warning.textContent='无法读取本地记录，已暂停写入。';form.querySelector('button').disabled=true;document.querySelectorAll('article button').forEach(b=>b.disabled=true)}
+}
+function save(next){
+  try{
+    localStorage.setItem(key,JSON.stringify(next))
+    read()
+    return true
+  }catch{warning.textContent='保存失败，请检查浏览器存储空间。';return false}
+}
+form.onsubmit=e=>{
+  e.preventDefault()
+  const lesson=form.elements.lesson.value.trim()
+  if(!lesson){warning.textContent='请填写课程名称。';return}
+  if(save([{lesson,track:form.elements.track.value,finished:false},...rows]))form.elements.lesson.value=''
+}
+read()
+addEventListener('storage',read)
+if('serviceWorker' in navigator){
+  const status=document.querySelector('#network')
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready)
+    .then(()=>status.textContent='可离线使用').catch(()=>status.textContent='离线缓存不可用')
+}
+</script>
+</html>
