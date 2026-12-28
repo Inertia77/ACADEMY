@@ -90,10 +90,20 @@ main:has(#research:not([hidden]))>details{display:none}
 #research .work strong{display:block;color:#754321}
 #research .work a{overflow-wrap:anywhere}
 @media(max-width:370px){#tabs{display:grid;grid-template-columns:1fr 1fr}}
+
+@media(max-width:640px){#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+#research .branch{padding:0 0 8px 14px;border-left:2px solid #c6d8d0}
+#research .branch summary{color:#165849}
+#research .branch details{margin-left:8px}
+#research .branch a{padding:7px 0;overflow-wrap:anywhere}
+#research .indexList{overflow-wrap:anywhere}
+#research .indexList summary{line-height:1.55}
+#research .indexList small{display:block;margin-top:6px}
+#research .indexList p{max-height:18em;overflow:auto}
 </style>
 <header><span><img src="mark.svg?v=book1" width="32" height="32" alt=""> ACADEMY</span><small>COLLEGIUM</small></header>
 <main>
-<h1 id="heading">双轨学习</h1><nav hidden id="tabs"><button id="studyTab" aria-pressed="true">双轨学习</button><button id="researchTab" aria-pressed="false">开放研究</button><button id="labTab" aria-pressed="false">实验研发</button><button id="atelierTab" aria-pressed="false">创意工坊</button></nav><div class="panel" id="account"><div class="intro"><small>COLLEGIUM　 /　 01 + 02</small><h2>从上次停下的地方继续</h2><p>语言轨与知识轨各自推进，沿用 TaskRing 的学习顺序。</p></div><form id="login" method="dialog"><label>TaskRing 账号<input type="email" autocomplete="username" required></label><label>密码<input type="password" autocomplete="current-password" required></label><button>登录并继续学习</button></form><div hidden id="session"><button id="sync">刷新进度</button><button id="logout">退出账号</button></div><small role="status" id="status">登录仅在本页有效。刷新浏览器后需重新登录。</small></div><section hidden id="research"></section><div id="dual"></div><details><summary>独立课程与本地复习</summary>
+<h1 id="heading">双轨学习</h1><nav hidden id="tabs"><button id="studyTab" aria-pressed="true">双轨学习</button><button id="researchTab" aria-pressed="false">开放研究</button><button id="labTab" aria-pressed="false">实验研发</button><button id="atelierTab" aria-pressed="false">创意工坊</button><button id="atlasTab" aria-pressed="false">知识地图</button><button id="libraryTab" aria-pressed="false">资料库</button></nav><div class="panel" id="account"><div class="intro"><small>COLLEGIUM　 /　 01 + 02</small><h2>从上次停下的地方继续</h2><p>语言轨与知识轨各自推进，沿用 TaskRing 的学习顺序。</p></div><form id="login" method="dialog"><label>TaskRing 账号<input type="email" autocomplete="username" required></label><label>密码<input type="password" autocomplete="current-password" required></label><button>登录并继续学习</button></form><div hidden id="session"><button id="sync">刷新进度</button><button id="logout">退出账号</button></div><small role="status" id="status">登录仅在本页有效。刷新浏览器后需重新登录。</small></div><section hidden id="research"></section><div id="dual"></div><details><summary>独立课程与本地复习</summary>
 <form>
 <label>所属学科<select name="track" id="subject"></select></label>
 <label>下一课<input name="lesson" required maxlength="100" placeholder="输入课程或想研究的问题"></label>
@@ -108,5 +118,5 @@ main:has(#research:not([hidden]))>details{display:none}
 <details><summary>学习记录</summary><section id="log"></section></details>
 </details></main>
 <footer>独立课程仅保存在当前浏览器<small id="network"></small></footer>
-<script src="atelier.js"></script><script src="laboratory.js"></script><script src="research.js"></script><script src="cloud.js"></script><script src="dual.js"></script><script src="lessons.js"></script>
+<script src="atlas.js"></script><script src="atelier.js"></script><script src="laboratory.js"></script><script src="research.js"></script><script src="cloud.js"></script><script src="dual.js"></script><script src="lessons.js"></script>
 </html>

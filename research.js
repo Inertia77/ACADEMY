@@ -31,7 +31,12 @@ function initResearch(api){
     b.onclick=action
     return b
   }
-  function show(active,isLab=false,isArt=false){
+  const atlas=el('atlasTab'),library=el('libraryTab')
+  function show(active,isLab=false,isArt=false,index=null){
+    for(const tab of [atlas,library]){
+      tab.disabled=tab===index
+      tab.setAttribute('aria-pressed',String(tab===index))
+    }
     atelier.disabled=isArt
     atelier.setAttribute('aria-pressed',String(isArt))
     generation++
@@ -39,12 +44,12 @@ function initResearch(api){
     el('dual').hidden=active
     el('sync').hidden=active
     el('status').hidden=active
-    el('heading').textContent=isArt?'创意工坊':isLab?'实验研发':active?'开放研究':'双轨学习'
+    el('heading').textContent=index?index.textContent:isArt?'创意工坊':isLab?'实验研发':active?'开放研究':'双轨学习'
     study.setAttribute('aria-pressed',String(!active))
-    research.setAttribute('aria-pressed',String(active&&!isLab&&!isArt))
+    research.setAttribute('aria-pressed',String(active&&!isLab&&!isArt&&!index))
     lab.setAttribute('aria-pressed',String(isLab))
     lab.disabled=isLab
-    research.disabled=active&&!isLab&&!isArt
+    research.disabled=active&&!isLab&&!isArt&&!index
     editing=false
     root.replaceChildren()
   }
@@ -165,6 +170,12 @@ function initResearch(api){
     mountAtelier({root,api,add,button,link,active:()=>rev===generation,dirty:value=>{editing=value}},seed)
   }
   atelier.onclick=()=>openArt()
+  for(const tab of [atlas,library])tab.onclick=()=>{
+    if(!canLeave())return
+    show(true,false,false,tab)
+    const rev=generation
+    mountIndex({root,api,add,button,link,active:()=>generation===rev},tab===atlas)
+  }
   lab.onclick=()=>{
     if(!canLeave())return
     show(true,true)
