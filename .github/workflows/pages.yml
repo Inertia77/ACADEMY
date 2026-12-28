@@ -23,7 +23,7 @@ jobs:
       - run: |
           node --test *.test.js
           mkdir site
-          cp index.html laboratory.js research.js cloud.js dual.js lessons.js sw.js manifest.webmanifest mark.svg icon-192.png icon-512.png site/
+          cp index.html atelier.js laboratory.js research.js cloud.js dual.js lessons.js sw.js manifest.webmanifest mark.svg icon-192.png icon-512.png site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

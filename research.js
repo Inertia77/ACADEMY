@@ -16,7 +16,7 @@ if(typeof module!=='undefined')module.exports={researchLink,writeProject}
 function initResearch(api){
   const el=id=>document.getElementById(id)
   const root=el('research'),study=el('studyTab'),research=el('researchTab')
-  const lab=el('labTab')
+  const lab=el('labTab'),atelier=el('atelierTab')
   const phases=['待整理','研究中','暂缓','已归档']
   let generation=0,rows=[],filter='进行与待整理',editing=false
   function add(parent,tag,text=''){
@@ -31,18 +31,20 @@ function initResearch(api){
     b.onclick=action
     return b
   }
-  function show(active,isLab=false){
+  function show(active,isLab=false,isArt=false){
+    atelier.disabled=isArt
+    atelier.setAttribute('aria-pressed',String(isArt))
     generation++
     root.hidden=!active
     el('dual').hidden=active
     el('sync').hidden=active
     el('status').hidden=active
-    el('heading').textContent=isLab?'实验研发':active?'开放研究':'双轨学习'
+    el('heading').textContent=isArt?'创意工坊':isLab?'实验研发':active?'开放研究':'双轨学习'
     study.setAttribute('aria-pressed',String(!active))
-    research.setAttribute('aria-pressed',String(active&&!isLab))
+    research.setAttribute('aria-pressed',String(active&&!isLab&&!isArt))
     lab.setAttribute('aria-pressed',String(isLab))
     lab.disabled=isLab
-    research.disabled=active&&!isLab
+    research.disabled=active&&!isLab&&!isArt
     editing=false
     root.replaceChildren()
   }
@@ -89,6 +91,7 @@ function initResearch(api){
         add(notes,'p',r.findings)
       }
       button(box,'编辑课题与进度',()=>edit(r))
+      button(box,'从研究创建作品',()=>openArt(r))
     }
   }
   async function load(){
@@ -155,6 +158,13 @@ function initResearch(api){
   function canLeave(){return !editing||confirm('放弃未保存的编辑？')}
   study.onclick=()=>{if(canLeave())show(false)}
   research.onclick=()=>{if(canLeave()){show(true);load()}}
+  function openArt(seed){
+    if(!canLeave())return
+    show(true,false,true)
+    const rev=generation
+    mountAtelier({root,api,add,button,link,active:()=>rev===generation,dirty:value=>{editing=value}},seed)
+  }
+  atelier.onclick=()=>openArt()
   lab.onclick=()=>{
     if(!canLeave())return
     show(true,true)
