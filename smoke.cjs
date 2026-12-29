@@ -35,6 +35,16 @@ async function run(){
         return route.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},json:path.includes('academy_tracks')?{date:'2026-12-28',version:'test',subjects,tracks}:[]})
       })
       await p.goto('http://127.0.0.1:8038/')
+  await p.evaluate(() => {
+    const link = document.querySelector('a.iap');
+    const rect = link.getBoundingClientRect();
+    if (link.href !== 'https://inertia77.github.io/IAP/' || link.target !== '_blank' ||
+        !link.relList.contains('noopener') || !link.relList.contains('noreferrer') ||
+        rect.width < 40 || rect.height < 36 || rect.left < 0 || rect.right > innerWidth ||
+        !link.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2))) {
+      throw Error('IAP portal link unavailable at width ' + innerWidth);
+    }
+  });
       await p.fill('#login input[type=email]','test@example.invalid')
       await p.fill('#login input[type=password]','fixture')
       assert(await p.isChecked('#keep'))
