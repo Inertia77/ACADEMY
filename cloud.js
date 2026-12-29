@@ -220,6 +220,31 @@ function connectAcademy(draw,validate){
         }
       }
       if(data.version)feedback.planner=planner
+      if(data.version)feedback.mark=(parent,t,slot,add)=>{
+        const {day,ordinal,code,done}=slot
+        const button=add(parent,'button',done?'今日已完成 · 撤销':'完成今日学习')
+        button.type='button'
+        button.setAttribute('aria-pressed',String(done))
+        const hint=add(parent,'p')
+        hint.setAttribute('role','status')
+        button.onclick=async()=>{
+          if(button.disabled||rev!==generation)return
+          if(!confirm((done?'撤销':'记录')+'「'+data.subjects[code].name+'」的学习完成状态？同步后将刷新，请先保存其他输入。'))return
+          button.disabled=true
+          hint.textContent='正在同步…'
+          try{
+            const saved=await api('/rest/v1/rpc/academy_mark_day',{
+              expected:data.version,track:t.id,ordinal,day_key:day,subject:code,done:!done
+            })
+            if(rev!==generation)return
+            if(saved!==!done)throw Error('unconfirmed')
+            hint.textContent='已保存，正在读取进度…'
+            await refresh()
+          }catch{
+            hint.textContent='未确认保存结果。请刷新进度，核对日期和课程。'
+          }
+        }
+      }
       needsRetry=false
       draw(data,feedback)
       research?.enable()

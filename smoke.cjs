@@ -22,6 +22,14 @@ async function run(){
           else rotations++
           return route.fulfill({headers,json:{access_token:'demo'+rotations,refresh_token:'fixture'+rotations,expires_in:600}})
         }
+        if(path.endsWith('/academy_mark_day')){
+          const {track,ordinal,subject,day_key,done}=route.request().postDataJSON()
+          const t=tracks.find(x=>x.id===track)
+          assert.equal(ordinal,0)
+          assert.equal(subject,t.codes[0])
+          t.history=done?[{k:track,idx:0,d:day_key,code:subject}]:[]
+          return route.fulfill({headers,json:done})
+        }
         if(unavailable)return route.fulfill({headers,status:503,json:{}})
         if(rejectOld&&route.request().headers().authorization==='Bearer demo0')return route.fulfill({headers,status:401,json:{}})
         return route.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},json:path.includes('academy_tracks')?{date:'2026-12-28',version:'test',subjects,tracks}:[]})
@@ -33,6 +41,14 @@ async function run(){
       await p.click('#login button')
       await p.waitForSelector('.tracks')
       await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+      const first=p.locator('.tracks > .panel').first()
+      p.on('dialog',dialog=>dialog.accept())
+      await first.getByText('完成今日学习').click()
+      await first.getByText('今日已完成 · 撤销').waitFor()
+      assert.ok((await first.locator('h2').first().textContent()).includes(codes[0]))
+      assert.equal(await p.getByText('完成今日学习',{exact:true}).count(),1)
+      await first.getByText('今日已完成 · 撤销').click()
+      await first.getByText('完成今日学习').waitFor()
       for(let i=0;i<5;i++){
         await p.reload()
         await p.waitForSelector('.tracks')
