@@ -19,8 +19,14 @@ function verify(profile){
   if(used.size!==29)throw Error()
   return profile
 }
+function studySlot(t,now=Date.now()){
+  const day=new Date(now+5*3600000).toISOString().slice(0,10)
+  const done=t.history.at(-1)?.d===day
+  const ordinal=t.history.length-Number(done)
+  return {day,done,ordinal,code:t.codes[ordinal%t.codes.length]}
+}
 function current(t){return t.codes[t.history.length%t.codes.length]}
-if(typeof module!=='undefined')module.exports={verify,current}
+if(typeof module!=='undefined')module.exports={verify,current,studySlot}
 else mountDual()
 function mountDual(){
   const root=document.querySelector('#dual')
@@ -44,7 +50,7 @@ function mountDual(){
   function draw(data,cloud=null){
     root.replaceChildren()
     if(data){
-      add(root,'p',data.date+' JST · ACADEMY · 两轨独立，实际完成后在 TaskRing 勾选。本页不会推进轮换。')
+      add(root,'p',cloud?studySlot(data.tracks[0]).day+' · 每日 04:00 JST 换日。完成后保留当天课程，次日推进。':data.date+' · 只读快照')
       if(cloud)add(root,"p","执行进度来自本次查询。课程索引与教学提示为 "+(data.archiveDate||"暂无")+" 的存档，最新反馈请查知识档案。")
       const grid=add(root,'div');root.prepend(grid)
       grid.className='tracks'
@@ -81,13 +87,15 @@ function mountDual(){
         }
       }
       for(const t of data.tracks){
-        const box=panel(grid),n=t.history.length
-        add(box,'strong',(t.id==='LANGUAGE'?'语言轨':'知识轨')+'　下一节点 '+(n%t.codes.length+1)+' / '+t.codes.length)
-        const code=current(t)
+        const slot=cloud?studySlot(t):null
+        const box=panel(grid),n=slot?.ordinal??t.history.length
+        add(box,'strong',(t.id==='LANGUAGE'?'语言轨':'知识轨')+'　课程 '+(n%t.codes.length+1)+' / '+t.codes.length)
+        const code=slot?.code??current(t)
         const item=data.subjects[code]
         if(item.chat)link(box,'授课 Chat ↗',item.chat)
         const title=add(box,'h2',item.name+' · '+code)
         box.insertBefore(title,box.children[1])
+        if(slot)cloud.mark?.(box,t,slot,add)
         if(item.note)add(box,'p',item.note)
         const detail=add(box,'details')
         add(detail,'summary','课程档案、授课指令与反馈')

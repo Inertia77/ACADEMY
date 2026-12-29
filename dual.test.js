@@ -17,3 +17,8 @@ assert.throws(()=>verify(data))
 a.history=[]
 subjects[codes[0]].chat='javascript:void(0)'
 assert.throws(()=>verify(data))
+const {studySlot}=require('./dual.js')
+const track={codes:['AA','BB'],history:[{d:'2026-01-01'}]}
+assert.deepEqual(studySlot(track,Date.parse('2026-01-02T03:59:59+09:00')),{day:'2026-01-01',done:true,ordinal:0,code:'AA'})
+assert.deepEqual(studySlot(track,Date.parse('2026-01-02T04:00:00+09:00')),{day:'2026-01-02',done:false,ordinal:1,code:'BB'})
+assert.equal(studySlot(track,Date.parse('2026-01-05T04:00:00+09:00')).code,'BB')
