@@ -107,10 +107,27 @@ main:has(#research:not([hidden]))>details{display:none}
 #research textarea{box-sizing:border-box;width:100%}
 #tabs button{min-height:44px}
 .planEdit form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 0}.planEdit label,.planEdit select,.planEdit input{min-width:0;max-width:100%}.planEdit p{overflow-wrap:anywhere;font-size:14px}.planEdit summary{cursor:pointer}.iap{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:40px;font:600 14px system-ui;letter-spacing:0;color:inherit;text-decoration:underline;text-underline-offset:4px}.links{display:flex;align-items:center;gap:12px}@media(max-width:380px){header{gap:4px;letter-spacing:1px;font-size:15px}.links{gap:4px}header span{gap:4px}}
+/* Course navigation and directory controls */
+.links a{display:inline-flex;align-items:center;min-height:44px}
+#account #keepLabel,summary,.panel button{min-height:44px}
+summary{line-height:1.5;padding-block:10px}
+summary::marker{color:#237261}
+details[open]>summary{color:#165849}
+#research input[type=search],#research select[aria-label="资料类型"]{
+ display:block;width:100%;min-height:46px;border:1px solid #81998c;margin:8px 0;font-size:16px
+}
+#research input[type=search]::placeholder{color:#52685e}
+:focus-visible{outline:3px solid #176959;outline-offset:2px;box-shadow:0 0 0 3px #fff}
+@media(max-width:620px){
+ #heading{margin:16px 0 10px}
+ #tabs{margin:8px 0}
+ .tracks .panel details{margin-top:5px}
+ #account #keepLabel{margin-block:-5px}
+}
 </style>
 <header><span><img src="mark.svg?v=book1" width="32" height="32" alt=""> ACADEMY</span><div class="links"><a class="iap" href="https://inertia77.github.io/IAP/" target="_blank" rel="noopener noreferrer" aria-label="IAP 应用中心（新标签页）">IAP ↗</a><a href="https://inertia77.github.io/TaskRing/" target="_blank" rel="noopener noreferrer" style="color:inherit;font:14px system-ui;letter-spacing:0">TaskRing ↗</a></div></header>
 <main>
-<h1 id="heading">双轨学习</h1><nav hidden id="tabs"><button id="studyTab" aria-pressed="true">双轨学习</button><button id="researchTab" aria-pressed="false">开放研究</button><button id="labTab" aria-pressed="false">实验研发</button><button id="atelierTab" aria-pressed="false">创意工坊</button><button id="atlasTab" aria-pressed="false">知识地图</button><button id="libraryTab" aria-pressed="false">资料库</button></nav><div class="panel" id="account"><div class="intro"><small>COLLEGIUM　 /　 01 + 02</small><h2>从上次停下的地方继续</h2><p>语言轨与知识轨各自推进，在这里管理学科、轮换和授课链接，在 TaskRing 确认完成。</p></div><form id="login" method="dialog"><label>INERTIA 账号<input type="email" autocomplete="username" required></label><label>密码<input type="password" autocomplete="current-password" required></label><button>登录并继续学习</button><label id="keepLabel"><input id="keep" type="checkbox" checked>在此设备保持登录（关闭后仍有效）</label></form><div hidden id="session"><button id="sync">刷新进度</button><button id="logout">退出账号</button></div><small role="status" id="status">共用设备请取消勾选，使用后退出账号。</small></div><section hidden id="research"></section><div id="dual"></div><details><summary>独立课程与本地复习</summary>
+<h1 id="heading">双轨学习</h1><nav aria-label="学院模块" hidden id="tabs"><button id="studyTab" aria-pressed="true">双轨学习</button><button id="researchTab" aria-pressed="false">开放研究</button><button id="labTab" aria-pressed="false">实验研发</button><button id="atelierTab" aria-pressed="false">创意工坊</button><button id="atlasTab" aria-pressed="false">知识地图</button><button id="libraryTab" aria-pressed="false">资料库</button></nav><div class="panel" id="account"><div class="intro"><small>COLLEGIUM　 /　 01 + 02</small><h2>从上次停下的地方继续</h2><p>语言轨与知识轨各自推进，在这里管理学科、轮换和授课链接，在 TaskRing 确认完成。</p></div><form id="login" method="dialog"><label>INERTIA 账号<input type="email" autocomplete="username" required></label><label>密码<input type="password" autocomplete="current-password" required></label><button>登录并继续学习</button><label id="keepLabel"><input id="keep" type="checkbox" checked>在此设备保持登录（关闭后仍有效）</label></form><div hidden id="session"><button id="sync">刷新进度</button><button id="logout">退出账号</button></div><small role="status" id="status">共用设备请取消勾选，使用后退出账号。</small></div><section hidden id="research"></section><div id="dual"></div><details><summary>独立课程与本地复习</summary>
 <form>
 <label>所属学科<select name="track" id="subject"></select></label>
 <label>下一课<input name="lesson" required maxlength="100" placeholder="输入课程或想研究的问题"></label>
