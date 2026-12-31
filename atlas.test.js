@@ -36,3 +36,13 @@ test('lesson URL handling',()=>{
   assert.equal(notionId('https://www.notion.so/title-'+id+'?pvs=4'),id)
   assert.equal(notionId('https://app.notion.com.evil.example/p/'+id),null)
 })
+test('course aliases keep subject, suffix and original links intact',()=>{
+  const lesson={...indexEntries(profile,[],[],[])[1],title:'2025-01-01｜XX｜L002B｜测试'}
+  for(const q of [lesson.title,'XX-L002B','xxl002b','ＸＸ－Ｌ００２Ｂ','XX L002B 测试','XX｜L002B','XX‑L002B']){
+    assert(indexMatch(lesson,'课程',q),q)
+  }
+  for(const q of ['XX-L002','YY-L002B','XX-L002C'])assert(!indexMatch(lesson,'全部',q),q)
+  assert(!indexMatch(lesson,'研究','XX-L002B'))
+  assert(indexMatch(lesson,'全部','示例 测试'))
+  assert(lesson.urls.has('https://example.org/2'))
+})

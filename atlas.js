@@ -32,9 +32,23 @@ function indexEntries(profile,research,works,experiments){
   for(const x of experiments)put('实验',x.title,x.phase,[x.checkpoint,x.next_step].filter(Boolean).join('\n'))
   return rows
 }
+function searchText(value){
+  return value.normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−]/g,'-')
+}
 function indexMatch(row,type,q){
-  const text=[row.title,row.parent,row.body,...row.urls.keys()].join(' ').toLowerCase()
-  return (type==='全部'||row.type===type)&&q.toLowerCase().trim().split(/\s+/).every(word=>text.includes(word))
+  if(type!=='全部'&&row.type!==type)return false
+  const query=searchText(q).trim()
+  if(!query)return true
+  const text=searchText([row.title,row.parent,row.body,...row.urls.keys()].join(' '))
+  if(row.type==='课程'){
+    const id=searchText(row.title).match(/(?:^|\|)\s*([a-z]{2,6})\s*[| -]\s*(l\d{3,5}[a-z]?)(?![a-z0-9])/)
+    if(id){
+      const key=id[1]+id[2]
+      const terms=query.replace(/(^|\s)([a-z]{2,6})(?:\s*[|-]\s*|\s*)(l\d{3,5}[a-z]?)(?=\s|$)/g,'$1$2$3').split(/\s+/)
+      return terms.every(word=>/^[a-z]{2,6}l\d{3,5}[a-z]?$/.test(word)?word===key:text.includes(word))
+    }
+  }
+  return query.split(/\s+/).every(word=>text.includes(word))
 }
 if(typeof module!=='undefined')module.exports={indexEntries,indexMatch,notionId}
 async function mountIndex(ui,map){
@@ -99,7 +113,7 @@ async function mountIndex(ui,map){
     const q=input.value.trim()
     const matches=rows.filter(r=>indexMatch(r,map?'全部':select.value,q))
     add(list,'small',matches.length?'匹配 '+matches.length+' 条':'没有匹配项，试试其他关键词。')
-    if(!map){for(const r of matches)show(list,r);return}
+    if(!map){for(const r of matches)show(list,r,!!q&&matches.length===1&&r.type==='课程');return}
     for(const group of groupNames){
       const nodes=subjects.filter(s=>s.parent.startsWith(group+' · ')&&(matches.includes(s)||matches.some(l=>l.type==='课程'&&l.parent===s.parent)))
       if(!nodes.length)continue
