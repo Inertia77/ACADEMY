@@ -2,6 +2,7 @@ const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const codes=Array.from({length:29},(_,i)=>'X'+String.fromCharCode(65+Math.floor(i/26),65+i%26))
 const subjects=Object.fromEntries(codes.map(c=>[c,{name:'测试学科',group:'测试组',url:'https://app.notion.com/',drive:'https://drive.google.com/',lessons:[]}]))
+subjects.XAA.lessons=[{title:'2025-01-01｜XAA｜L002B｜示例课',url:'https://app.notion.com/00000000000000000000000000000001'}]
 const tracks=['LANGUAGE','KNOWLEDGE'].map((id,i)=>({id,history:[],codes:Array.from({length:i?200:40},(_,n)=>codes[i?10+n%19:n%10])}))
 async function run(){
   const b=await chromium.launch({channel:'chrome',headless:true})
@@ -86,6 +87,13 @@ async function run(){
       for(const [id,selector] of Object.entries({research:'.bar button',lab:'.labIntro',atelier:'.artbar',atlas:'.indexList',library:'.indexList',study:'.tracks'})){
         await p.click('#'+id+'Tab')
         await p.waitForSelector(id==='study'?selector:'#research '+selector)
+        if(id==='library'||id==='atlas'){
+          const search=p.getByRole('searchbox',{name:'搜索个人目录'})
+          await search.fill('xaa-l002b')
+          const lesson=p.locator('.indexList a[href="'+subjects.XAA.lessons[0].url+'"]')
+          await lesson.waitFor({state:'visible'})
+          await search.fill('')
+        }
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+id)
       }
       const plan=p.locator('.tracks .planEdit').first()
